@@ -1,4 +1,4 @@
-/* global document, matchMedia, setTimeout, clearTimeout */
+/* global document, matchMedia, setTimeout, clearTimeout, IntersectionObserver */
 // Synthetic P01: infra/orders/main.json, Orders/appsettings.json and snapshot.prod.json.
 const pool = 20;
 const payments = 2 * 3 * 10;
@@ -45,6 +45,7 @@ workloads.forEach(button => {
 // One column per pool, drawn back to front. The gutter after column ten is the S3 limit.
 for (let i = Number(replicas.max) + payments / pool - 1; i >= 0; i--) {
   const column = svg('g');
+  column.dataset.column = i;
   const gap = i >= limit / pool ? 12 : 0;
   column.setAttribute('transform', `translate(${12 + i * 18 + gap} ${211 - i * 9 - gap / 2})`);
   for (let j = 0; j < pool; j++) {
@@ -58,6 +59,7 @@ for (let i = Number(replicas.max) + payments / pool - 1; i >= 0; i--) {
   const service = i * pool < payments ? 'payments' : 'orders';
   // The hit plane stays put as the stack lifts, preventing pointer flicker.
   const hit = svg('path');
+  hit.dataset.column = i;
   hit.setAttribute('d', 'M0 0l18-9 280 140-18 9Z');
   const over = i * pool >= limit;
   hit.setAttribute('transform', column.getAttribute('transform') + (over ? ' translate(0 -10)' : ''));
@@ -174,6 +176,21 @@ replicas.hidden = false;
 fix.hidden = false;
 play.hidden = false;
 document.querySelector('#plot').setAttribute('data-ready', '');
+
+// The 3D hero loads only once the chart is on screen, with WebGL 2 and motion allowed.
+const stage = document.querySelector('#stage');
+const canRender3d = () => {
+  try {
+    return !reduced.matches && !!document.createElement('canvas').getContext('webgl2');
+  } catch {
+    return false;
+  }
+};
+new IntersectionObserver((entries, observer) => {
+  if (!entries.some(entry => entry.isIntersecting)) return;
+  observer.disconnect();
+  if (canRender3d()) import('./hero3d.js').then(module => module.mount(stage)).catch(() => {});
+}).observe(stage);
 if (!reduced.matches) {
   columns.forEach(({ column }, i) => {
     column.animate([{ translate: '0 26px', opacity: .15 }, {}], {
@@ -192,6 +209,14 @@ document.querySelectorAll('details').forEach(details => {
   });
 });
 
+// Each part of a review card arrives in order, like a comment being posted.
+const revealPost = article => {
+  if (reduced.matches) return;
+  [...article.children].forEach((child, i) => {
+    child.animate([{ transform: 'translateY(8px)', opacity: .35 }, {}], { ...motion, delay: i * 45, fill: 'backwards' });
+  });
+};
+
 const cases = document.querySelector('#cases');
 const controls = cases.querySelectorAll('button');
 const handleCase = (selected) => {
@@ -200,9 +225,14 @@ const handleCase = (selected) => {
     const article = document.getElementById(button.getAttribute('aria-controls'));
     const entering = article.hidden && button === selected;
     article.hidden = button !== selected;
-    if (entering) reveal(article);
+    if (entering) revealPost(article);
   });
 };
 controls.forEach(button => button.addEventListener('click', () => handleCase(button)));
 handleCase(controls[0]);
 cases.hidden = false;
+new IntersectionObserver((entries, observer) => {
+  if (!entries.some(entry => entry.isIntersecting)) return;
+  observer.disconnect();
+  revealPost(document.querySelector('#finds article:not([hidden])'));
+}, { threshold: .35 }).observe(document.querySelector('#finds'));

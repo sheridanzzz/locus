@@ -76,7 +76,8 @@
             <p class="flex items-baseline gap-3"><strong id="peak" class="text-4xl font-semibold tracking-tight sm:text-5xl">300</strong><span class="text-[--muted] sm:text-xl">/ 200 workers</span></p>
             <span id="verdict" data-state="over" class="flex items-center gap-2 font-mono text-sm before:size-2.5 before:bg-current data-[state=over]:text-[--alert] data-[state=at]:text-[--amber] data-[state=under]:text-[--sage] sm:text-base">100 over limit</span>
           </div>
-          <svg id="plot" viewBox="0 0 660 390" class="my-3 w-full [&:not([data-ready])]:hidden" aria-hidden="true">
+          <div id="stage" class="relative my-3 [&[data-3d]_#cells]:opacity-0 [&[data-3d]_.limit-art]:opacity-0">
+          <svg id="plot" viewBox="0 0 660 390" class="w-full [&:not([data-ready])]:hidden" aria-hidden="true">
             <defs>
               <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="#3f3d47"/></pattern>
               <g id="worker" stroke="#17171b" stroke-width="1.3" stroke-linejoin="round">
@@ -88,14 +89,15 @@
             <rect width="660" height="390" fill="url(#dots)"/>
             <path d="M0 9h18M9 0v18M642 381h18m-9-9v18" stroke="#8e8c96"/>
             <g id="cells" class="motion-safe:[&_g]:transition-[fill,translate,opacity] motion-safe:[&_g]:duration-[180ms] motion-safe:[&_g]:ease-[cubic-bezier(.22,.8,.24,1)] [&_g[data-over]]:[--rise:-10px] [&_g[data-idle]]:[--rise:8px] [&_g]:[translate:0_var(--rise,0px)] [&_g[data-muted]]:opacity-25"></g>
-            <path d="M36 60H90L198 114M478 254l80 40h70" fill="none" stroke="#bcbac1"/>
-            <path d="M198 114 478 254" fill="none" stroke="#f2f1ed" stroke-width="1.5" stroke-dasharray="4 5"/>
+            <path class="limit-art" d="M36 60H90L198 114M478 254l80 40h70" fill="none" stroke="#bcbac1"/>
+            <path class="limit-art" d="M198 114 478 254" fill="none" stroke="#f2f1ed" stroke-width="1.5" stroke-dasharray="4 5"/>
             <g fill="#f2f1ed" font-size="15" class="font-mono max-sm:text-[22px]">
-              <text x="36" y="48">S3 LIMIT</text><text x="628" y="322" text-anchor="end">200</text>
+              <text class="limit-art" x="36" y="48">S3 LIMIT</text><text class="limit-art" x="628" y="322" text-anchor="end">200</text>
               <text id="operand" x="28" y="362"></text>
             </g>
             <g id="hit-areas" fill="transparent" class="cursor-pointer"></g>
           </svg>
+          </div>
           <div role="group" aria-label="Highlight a workload" class="flex flex-wrap items-center justify-between gap-x-2 border-t border-[--rule] font-mono text-xs sm:text-sm [&_button]:flex [&_button]:min-h-11 [&_button]:items-center [&_button]:gap-2 [&_button]:underline-offset-4 [&_button:hover]:underline [&_[aria-pressed=true]]:underline [&_i]:size-2.5">
             <button data-workload="payments" aria-pressed="false" disabled><i class="bg-[--sage]"></i>payments-worker <b class="font-normal">60</b></button>
             <button data-workload="orders" aria-pressed="false" disabled><i class="bg-[#f2f1ed]"></i>orders-api <b id="orders" class="font-normal">240</b></button>
@@ -162,6 +164,39 @@
         <p class="mb-5 font-mono text-xs uppercase tracking-[.12em] text-[--muted]">Customer-hosted · Australia</p>
         <h2 class="max-w-md text-4xl leading-[1.1] sm:text-5xl">Your subscription is the boundary.</h2>
         <p class="mt-5 max-w-md text-lg text-[--muted]">Source code, cloud snapshots and production credentials stay in your Azure environment. No Locus backend receives them.</p>
+        <p id="boundary-description" class="sr-only">Inside your Azure subscription and CI, the repo and the snapshot job feed the review job, which calls Azure OpenAI in australiaeast and posts comments back to the pull request. Nothing goes to Locus servers.</p>
+        <svg viewBox="0 0 460 280" role="img" aria-labelledby="boundary-description" class="mt-10 w-full max-w-md text-[13px]">
+          <rect x=".5" y=".5" width="459" height="206" rx="12" fill="none" stroke="#3f3d47" stroke-dasharray="6 6"/>
+          <text x="16" y="26" fill="#8e8c96" font-size="11" class="font-mono">Your Azure subscription and CI</text>
+          <g fill="none" stroke="#3f3d47">
+            <path id="link-diff" d="M134 66C160 66 160 108 186 108"/>
+            <path id="link-snapshot" d="M134 164C160 164 160 122 186 122"/>
+            <path id="link-model" d="M282 115H334"/>
+          </g>
+          <g fill="#1f1f24" stroke="#3f3d47">
+            <rect x="16" y="48" width="118" height="36" rx="6"/>
+            <rect x="16" y="146" width="118" height="36" rx="6"/>
+            <rect x="186" y="97" width="96" height="36" rx="6"/>
+            <rect x="334" y="90" width="110" height="50" rx="6"/>
+          </g>
+          <g fill="#f2f1ed" text-anchor="middle">
+            <text x="75" y="71">Repo and PR</text>
+            <text x="75" y="169">Snapshot job</text>
+            <text x="234" y="120">Review job</text>
+            <text x="389" y="111">Azure OpenAI</text>
+            <text x="389" y="128" fill="#8e8c96" font-size="11" class="font-mono">australiaeast</text>
+          </g>
+          <g fill="#5fb98a" class="motion-reduce:hidden">
+            <circle r="3"><animateMotion dur="2.8s" begin="-.4s" repeatCount="indefinite"><mpath href="#link-diff"/></animateMotion></circle>
+            <circle r="3"><animateMotion dur="3.2s" begin="-1.9s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#link-diff"/></animateMotion></circle>
+            <circle r="3"><animateMotion dur="2.6s" begin="-1.1s" repeatCount="indefinite"><mpath href="#link-snapshot"/></animateMotion></circle>
+            <circle r="3"><animateMotion dur="2.4s" begin="-.2s" repeatCount="indefinite"><mpath href="#link-model"/></animateMotion></circle>
+            <circle r="3"><animateMotion dur="2.4s" begin="-1.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#link-model"/></animateMotion></circle>
+          </g>
+          <rect x="316" y="230" width="128" height="36" rx="6" fill="none" stroke="#3f3d47"/>
+          <text x="380" y="253" fill="#8e8c96" text-anchor="middle">Locus servers</text>
+          <text x="300" y="253" fill="#8e8c96" font-size="11" text-anchor="end" class="font-mono">receive nothing</text>
+        </svg>
       </div>
       <div id="snapshot" class="min-w-0 divide-y divide-[--rule] border-y border-[--rule] [overflow-wrap:anywhere] [&_summary]:cursor-pointer [&_summary]:py-5 [&_summary]:text-lg [&_summary]:font-medium [&_summary:hover]:underline [&_p]:pb-6 [&_p]:leading-relaxed [&_p]:text-[--muted] [&_code]:text-sm">
         <details open><summary>Separate production access from PRs</summary>
